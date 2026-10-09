@@ -44,7 +44,4 @@ if (callDialog) {
     if (event.target === callDialog) callDialog.close();
   });
 
-  window.setTimeout(() => {
-    if (typeof callDialog.showModal === 'function' && !callDialog.open) callDialog.showModal();
-  }, 900);
 }
