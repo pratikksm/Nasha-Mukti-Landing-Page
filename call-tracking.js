@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
+  // Only the main number is swapped for a Google forwarding number; Helpline 2 stays direct.
   // Match only this business number, not digits embedded in other numbers or IDs.
-  const businessNumber = /(^|[^\w+])(?:\+?91[\s.-]*)?79724[\s.-]*35258(?![\w])/g;
+  const businessNumber = /(^|[^\w+])(?:\+?91[\s.-]*)?93074[\s.-]*05362(?![\w])/g;
   const excluded = 'script, style, noscript, template, textarea, input, select, option, [contenteditable]:not([contenteditable="false"])';
   const textReplacements = new WeakMap();
   const linkReplacements = new WeakMap();
@@ -25,7 +26,7 @@
     const href = link.getAttribute('href') || '';
     if (!/^tel:/i.test(href)) return;
     const number = href.slice(4).replace(/[\s().-]/g, '');
-    const isBusinessNumber = /^(?:\+?91)?7972435258$/.test(number);
+    const isBusinessNumber = /^(?:\+?91)?9307405362$/.test(number);
     // Also update links we previously replaced if Google supplies a newer number.
     if (isBusinessNumber || linkReplacements.get(link) === href) {
       const replacement = 'tel:' + forwardingNumber.mobile;
@@ -95,7 +96,7 @@
   }
 
   window.gtag('config', 'AW-17620893677/5EnVCMz28ascEO3_pdJB', {
-    phone_conversion_number: '+91 79724 35258',
+    phone_conversion_number: '+91 93074 05362',
     phone_conversion_callback(formattedNumber, mobileNumber) {
       // Ignore incomplete/invalid responses and keep the working business number.
       if (typeof formattedNumber !== 'string' || typeof mobileNumber !== 'string') return;
