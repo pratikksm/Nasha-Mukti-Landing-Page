@@ -9,6 +9,28 @@
   const linkReplacements = new WeakMap();
   let forwardingNumber;
   let ready = false;
+  let restores = 0;
+
+  // Helpline 2 must always show and dial its own number. Undo any other tag's
+  // replacement (capped, so two scripts can never fight forever).
+  function restoreDirectNumbers() {
+    document.querySelectorAll('a[data-direct-number]').forEach((link) => {
+      const number = link.dataset.directNumber;
+      const href = 'tel:+' + number.replace(/\D/g, '');
+      const label = link.querySelector(':scope > span:first-child');
+      const text = (label ? label.textContent + ' ' : '') + number;
+      if (link.getAttribute('href') === href && link.textContent === text) return;
+      if (restores >= 50) return;
+      restores += 1;
+      link.setAttribute('href', href);
+      link.replaceChildren(...(label ? [label, ' ' + number] : [number]));
+    });
+  }
+
+  // Indian toll-free numbers are dialled as 1800...; "+1800" would call the US.
+  function fixTollFree(number) {
+    return number.replace(/^\+(?=1[\s.-]*800)/, '');
+  }
 
   function updateText(node) {
     if (!node.parentElement || node.parentElement.closest(excluded)) return;
@@ -52,6 +74,8 @@
     // Disconnect during our own writes to avoid observer feedback loops.
     observer.disconnect();
     try {
+      restoreDirectNumbers();
+      if (!forwardingNumber) return;
       for (const record of records) {
         if (record.type === 'childList') {
           record.addedNodes.forEach(updateSubtree);
@@ -78,6 +102,7 @@
     if (!ready || !forwardingNumber) return;
     observer.disconnect();
     try {
+      restoreDirectNumbers();
       updateSubtree(document.body);
     } finally {
       observe();
@@ -86,6 +111,8 @@
 
   function onReady() {
     ready = true;
+    restoreDirectNumbers();
+    observe();
     applyForwardingNumber();
   }
 
@@ -100,8 +127,8 @@
     phone_conversion_callback(formattedNumber, mobileNumber) {
       // Ignore incomplete/invalid responses and keep the working business number.
       if (typeof formattedNumber !== 'string' || typeof mobileNumber !== 'string') return;
-      const formatted = formattedNumber.trim();
-      const mobile = mobileNumber.trim();
+      const formatted = fixTollFree(formattedNumber.trim());
+      const mobile = fixTollFree(mobileNumber.trim());
       if (!/^\+?[\d\s().-]+$/.test(formatted) || !/^\+?\d{6,15}$/.test(mobile)) return;
       if (!/^\d{6,15}$/.test(formatted.replace(/\D/g, ''))) return;
       forwardingNumber = { formatted, mobile };
